@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#12345a">
+<title>Hôtel du Palais · Gestion</title>
+<style>
+:root{--b:#12345a;--b2:#1d4a7c;--g:#d6a62e;--bg:#f3f5f9;--c:#fff;--t:#1b2433;--m:#64718a;--ok:#1f8a5b;--no:#c0392b;--l:#dde3ee}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:72px}
+h1,h2,h3{font-family:Georgia,serif;margin:.2em 0}h3{font-size:1.05rem}
+[hidden]{display:none!important}
+#load{padding:40vh 0;text-align:center;color:var(--m)}
+#login{min-height:100vh;display:grid;place-items:center;background:var(--b);padding:16px}
+#login .card{width:100%;max-width:380px;text-align:center}
+.logo{width:64px;height:64px;border-radius:50%;background:var(--g);color:var(--b);font:700 1.5rem Georgia,serif;display:grid;place-items:center;margin:0 auto 8px}
+.sl{color:var(--m);margin:.2em 0 1em}
+header{background:var(--b);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+header b{font:700 1.15rem Georgia,serif;color:var(--g);flex:1}header span{font-size:.85rem;opacity:.85}
+main{max-width:900px;margin:0 auto;padding:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--c);border-top:1px solid var(--l);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:14px 2px;font-size:.82rem;color:var(--m);border-top:3px solid transparent}
+nav button.on{color:var(--b);font-weight:700;border-top-color:var(--g)}
+.card{background:var(--c);border:1px solid var(--l);border-radius:10px;padding:12px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 10px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.st{background:var(--c);border:1px solid var(--l);border-radius:10px;padding:10px;color:var(--m);font-size:.85rem}
+.st b{display:block;font:700 1.3rem Georgia,serif;color:var(--b)}.st.pos b{color:var(--ok)}.st.neg b{color:var(--no)}
+.badge{background:var(--l);border-radius:20px;padding:2px 10px;font-size:.78rem}
+.s-disponible{border-left:5px solid var(--ok)}.s-occupee{border-left:5px solid var(--no)}.s-reservee{border-left:5px solid var(--g)}.s-nettoyage{border-left:5px solid var(--b2)}
+input,select,textarea{width:100%;padding:11px;margin:4px 0 10px;border:1px solid var(--l);border-radius:8px;font:inherit;background:#fff}
+label{font-size:.85rem;color:var(--m)}
+.btn{background:var(--b);color:#fff;border:0;border-radius:8px;padding:12px 16px;font:600 1rem system-ui;width:100%}
+.row .btn{width:auto}.ghost{background:none;border:1px solid var(--l);border-radius:8px;padding:10px 14px;color:inherit}
+header .ghost{color:#fff;border-color:#ffffff55;padding:6px 10px}
+.lnk{background:none;border:1px solid var(--g);color:var(--b);border-radius:8px;padding:6px 10px;font-size:.85rem}
+.sm{font-size:.85rem;color:var(--m);margin:.2em 0}
+.per{display:flex;gap:6px;margin:8px 0}.per button{flex:1;padding:9px 0;border:1px solid var(--l);background:#fff;border-radius:8px}.per .on{background:var(--b);color:#fff}
+.pos{color:var(--ok)}.neg{color:var(--no)}
+dialog{border:0;border-radius:12px;width:min(94vw,460px);max-height:90vh;padding:16px}dialog::backdrop{background:#0008}
+#toast{position:fixed;left:12px;right:12px;bottom:84px;background:var(--b);color:#fff;padding:12px;border-radius:10px;text-align:center;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}#toast.bad{background:var(--no)}
+</style></head><body>
+<div id="load">Ouverture de l’espace Hôtel du Palais…</div>
+<section id="login" hidden><div class="card"><div class="logo">HP</div><h1>Hôtel du Palais</h1><p class="sl">Le charme de Saint-Louis, le confort moderne.</p>
+<form id="lf"><input id="em" type="email" placeholder="Adresse e-mail" required autocomplete="username"><input id="pw" type="password" placeholder="Mot de passe" required autocomplete="current-password"><button class="btn">Se connecter</button></form></div></section>
+<section id="app" hidden><header><b>Hôtel du Palais</b><span id="who"></span><button id="out" class="ghost">Quitter</button></header><main id="main"></main><nav id="nav"></nav></section>
+<dialog id="dlg"></dialog><div id="toast"></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,collection,doc,getDoc,onSnapshot,writeBatch,arrayUnion,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBham8VbDZp1gqDlFkQkV51FhobwnwM_js",authDomain:"hotels-du-palais26.firebaseapp.com",projectId:"hotels-du-palais26",storageBucket:"hotels-du-palais26.firebasestorage.app",messagingSenderId:"217733728578",appId:"1:217733728578:web:33e3a18ff5e1dafe5160db"});
+const auth=getAuth(app),db=getFirestore(app);
+const $=s=>document.querySelector(s),F=n=>new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/\u202f/g," ")+" FCFA";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+const days=(a,b)=>{const r=[];for(let t=Date.parse(a);t<Date.parse(b);t+=864e5)r.push(new Date(t).toISOString().slice(0,10));return r};
+const ROLES={direction:["dash","rooms","res","sales","exp"],reception:["rooms","res"],restaurant:["sales"]};
+const TABS={dash:"Tableau",rooms:"Chambres",res:"Réservations",sales:"Ventes",exp:"Dépenses"};
+const METH={especes:"Espèces",orange:"Orange Money",wave:"Wave"},ST={disponible:"Disponible",occupee:"Occupée",reservee:"Réservée",nettoyage:"En nettoyage"};
+const RS={reservee:"Réservée",arrivee:"Arrivée",partie:"Terminée",annulee:"Annulée"};
+const CAT=["Nourriture et boissons","Électricité","Eau","Salaires du personnel","Entretien","Nettoyage","Achats restaurant et bar","Autres dépenses"];
+const S={tab:"",per:"mois",rooms:[],res:[],sales:[],exp:[]};let unsubs=[],tt;
+const opts=o=>Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+const paid=r=>(r.payments||[]).reduce((s,p)=>s+p.amount,0);
+function toast(m,bad){const t=$("#toast");t.textContent=m;t.className="on"+(bad?" bad":"");clearTimeout(tt);tt=setTimeout(()=>t.className="",4000)}
+const msg=e=>e.code==="permission-denied"?"Action refusée : droits insuffisants, ou chambre déjà réservée sur ces dates.":e.message;
+const show=id=>["load","login","app"].forEach(x=>$("#"+x).hidden=x!==id);
+function ask(title,html,cb){const d=$("#dlg");d.innerHTML=`<form id="f"><h3>${title}</h3>${html}<div class="row"><button type="button" class="ghost" id="cx">Annuler</button><button class="btn">Enregistrer</button></div></form>`;d.showModal();$("#cx").onclick=()=>d.close();
+$("#f").onsubmit=async e=>{e.preventDefault();try{await cb(Object.fromEntries(new FormData(e.target)));d.close()}catch(x){toast(msg(x),1)}}}
+$("#lf").onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value)}catch{toast("Connexion refusée : e-mail ou mot de passe incorrect.",1)}};
+$("#out").onclick=()=>signOut(auth);
+function note(h){$("#nav").innerHTML="";$("#who").textContent="";$("#main").innerHTML=`<div class="card">${h}</div>`;show("app")}
+onAuthStateChanged(auth,async u=>{unsubs.forEach(f=>f());unsubs=[];S.user=u;show("load");if(!u)return show("login");
+try{const p=await getDoc(doc(db,"users",u.uid));
+if(!p.exists()){note(`<h2>Premier démarrage</h2><p>Ce compte (${esc(u.email)}) n’a pas encore de rôle. S’il s’agit du premier compte de l’hôtel, activez-le comme Direction. Cette action n’est possible qu’une seule fois.</p><button class="btn" id="bt">Activer ce compte comme Direction</button><p><button class="ghost" id="lo">Quitter</button></p>`);
+$("#lo").onclick=()=>signOut(auth);
+$("#bt").onclick=async()=>{try{const b=writeBatch(db);b.set(doc(db,"config","init"),{at:serverTimestamp()});b.set(doc(db,"users",u.uid),{role:"direction",active:true,displayName:"Direction",email:u.email});await b.commit();location.reload()}catch(e){toast("Activation impossible : une Direction existe déjà, ou les règles ne sont pas publiées. ("+e.code+")",1)}};return}
+S.prof=p.data();if(!S.prof.active||!ROLES[S.prof.role]){note(`<h2>Accès refusé</h2><p>Compte désactivé ou rôle inconnu. Contactez la Direction.</p><button class="ghost" id="lo">Quitter</button>`);$("#lo").onclick=()=>signOut(auth);return}
+start()}catch(e){note(`<h2>Erreur</h2><p>${esc(e.code||e.message)}</p>`)}});
+function start(){const t=ROLES[S.prof.role];$("#who").textContent=S.prof.displayName||S.user?.email||"";
+const L=(n,k,c)=>unsubs.push(onSnapshot(collection(db,c),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>toast("Lecture impossible ("+n+") : "+e.code,1)));
+if(t.includes("rooms"))L("chambres","rooms","rooms");if(t.includes("res"))L("réservations","res","reservations");if(t.includes("sales"))L("ventes","sales","sales");if(t.includes("exp"))L("dépenses","exp","expenses");
+S.tab=t[0];show("app");render()}
+function render(){const t=ROLES[S.prof.role];$("#nav").innerHTML=t.map(k=>`<button data-a="tab" data-v="${k}" class="${k===S.tab?"on":""}">${TABS[k]}</button>`).join("");$("#main").innerHTML=V[S.tab]()}
+const txs=()=>[...S.res.flatMap(r=>(r.payments||[]).map(p=>({date:p.date,k:"Chambres",l:`${r.name} (ch. ${r.room})`,a:p.amount,m:p.method}))),...S.sales.map(x=>({date:x.date,k:x.type==="bar"?"Bar":"Restaurant",l:x.label,a:x.amount,m:x.method})),...S.exp.map(x=>({date:x.date,k:"Dépenses",l:`${x.label} (${x.cat})`,a:-x.amount,m:x.method}))].sort((a,b)=>b.date.localeCompare(a.date));
+const start0=()=>{const t=today(),d=new Date();if(S.per==="jour")return t;if(S.per==="semaine"){const x=new Date(d);x.setDate(d.getDate()-((d.getDay()+6)%7));return iso(x)}return S.per==="mois"?t.slice(0,8)+"01":t.slice(0,4)+"-01-01"};
+const V={
+dash(){const s=start0(),tx=txs().filter(x=>x.date>=s),sum=k=>tx.filter(x=>x.k===k).reduce((a,x)=>a+x.a,0);
+const ch=sum("Chambres"),re=sum("Restaurant"),ba=sum("Bar"),dp=-sum("Dépenses"),caisse=txs().filter(x=>x.m==="especes").reduce((a,x)=>a+x.a,0),du=S.res.filter(r=>r.status!=="annulee").reduce((a,r)=>a+r.total-paid(r),0),ben=ch+re+ba-dp;
+return `<h2>Finances</h2><div class="per">${["jour","semaine","mois","annee"].map(p=>`<button data-a="per" data-v="${p}" class="${p===S.per?"on":""}">${p==="annee"?"Année":p[0].toUpperCase()+p.slice(1)}</button>`).join("")}</div>
+<div class="stats"><div class="st"><b>${F(ch)}</b>Recettes chambres</div><div class="st"><b>${F(re)}</b>Recettes restaurant</div><div class="st"><b>${F(ba)}</b>Recettes bar</div><div class="st"><b>${F(dp)}</b>Dépenses</div><div class="st ${ben<0?"neg":"pos"}"><b>${F(ben)}</b>Bénéfice</div><div class="st"><b>${F(caisse)}</b>Solde de caisse (espèces, total)</div><div class="st"><b>${F(du)}</b>Restes à encaisser (chambres)</div></div>
+<div class="row"><h3>Transactions</h3><button class="lnk" data-a="csv">Exporter (Excel/CSV)</button></div>`+(tx.length?tx.slice(0,60).map(x=>`<div class="card row"><div><b>${esc(x.l)}</b><div class="sm">${x.date} · ${x.k} · ${METH[x.m]||""}</div></div><b class="${x.a<0?"neg":"pos"}">${F(x.a)}</b></div>`).join(""):`<p class="sm">Aucune transaction sur cette période.</p>`)},
+rooms(){const dir=S.prof.role==="direction",rs=[...S.rooms].sort((a,b)=>a.number-b.number);
+if(!rs.length)return `<div class="card"><h2>Chambres</h2><p>Aucune chambre enregistrée.</p>${dir?`<button class="btn" data-a="seed">Créer les 14 chambres</button>`:`<p class="sm">Demandez à la Direction de les créer.</p>`}</div>`;
+const c={};rs.forEach(r=>c[r.status]=(c[r.status]||0)+1);
+return `<div class="stats">${Object.keys(ST).map(k=>`<div class="st"><b>${c[k]||0}</b>${ST[k]}</div>`).join("")}</div><div class="grid">`+rs.map(r=>`<div class="card s-${r.status}"><div class="row"><h3>Chambre ${r.number}</h3><span class="badge">${ST[r.status]||r.status}</span></div><p>${r.type==="double"?"Double":"Individuelle"} · ${F(r.price)} ${dir?`<button class="lnk" data-a="price" data-v="${r.id}">Modifier</button>`:""}</p><select data-a="status" data-v="${r.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===r.status?"selected":""}>${v}</option>`).join("")}</select>${S.res.length||S.prof.role!=="restaurant"?`<button class="lnk" data-a="hist" data-v="${r.number}">Historique</button>`:""}</div>`).join("")+"</div>"},
+res(){const l=[...S.res].sort((a,b)=>b.arr.localeCompare(a.arr));
+return `<button class="btn" data-a="newres">+ Nouvelle réservation</button>`+(l.length?l.map(r=>{const p=paid(r),a=r.status,bal=r.total-p;return `<div class="card"><div class="row"><h3>${esc(r.name)}</h3><span class="badge">${RS[a]}</span></div><p>Chambre ${r.room} · ${r.arr} au ${r.dep} (${r.nights} nuit${r.nights>1?"s":""} × ${F(r.price)})<br>Total ${F(r.total)} · Payé ${F(p)} · <b>Reste ${F(bal)}</b></p><p class="sm">${esc(r.phone)}${r.notes?" · "+esc(r.notes):""}</p><div class="row">${a==="reservee"?`<button class="lnk" data-a="arr" data-v="${r.id}">Enregistrer l’arrivée</button>`:""}${a==="arrivee"?`<button class="lnk" data-a="dep" data-v="${r.id}">Enregistrer le départ</button>`:""}${a!=="annulee"&&bal>0?`<button class="lnk" data-a="pay" data-v="${r.id}">Paiement</button>`:""}${a==="reservee"?`<button class="lnk" data-a="cancel" data-v="${r.id}">Annuler</button>`:""}</div></div>`}).join(""):`<p class="sm">Aucune réservation. Appuyez sur « Nouvelle réservation ».</p>`)},
+sales(){const l=[...S.sales].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60),t=today(),j=k=>S.sales.filter(x=>x.date===t&&x.type===k).reduce((a,x)=>a+x.amount,0);
+return `<button class="btn" data-a="newsale">+ Nouvelle vente</button><div class="stats" style="margin-top:10px"><div class="st"><b>${F(j("restaurant"))}</b>Restaurant aujourd’hui</div><div class="st"><b>${F(j("bar"))}</b>Bar aujourd’hui</div></div>`+(l.length?l.map(x=>`<div class="card row"><div><b>${esc(x.label)}</b> × ${x.qty}<div class="sm">${x.date} · ${x.type==="bar"?"Bar":"Restaurant"} · ${METH[x.method]}</div></div><b>${F(x.amount)}</b></div>`).join(""):`<p class="sm">Aucune vente enregistrée.</p>`)},
+exp(){const l=[...S.exp].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
+return `<button class="btn" data-a="newexp">+ Nouvelle dépense</button>`+(l.length?l.map(x=>`<div class="card row"><div><b>${esc(x.label)}</b><div class="sm">${x.date} · ${esc(x.cat)} · ${METH[x.method]}${x.comment?" · "+esc(x.comment):""}</div></div><div><b class="neg">${F(x.amount)}</b> <button class="lnk" data-a="delexp" data-v="${x.id}">Supprimer</button></div></div>`).join(""):`<p class="sm">Aucune dépense enregistrée.</p>`)}};
+const run=fn=>async(...a)=>{try{await fn(...a)}catch(e){toast(msg(e),1)}};
+const R=id=>S.res.find(r=>r.id===id),RM=id=>S.rooms.find(r=>r.id===id);
+const A={tab:v=>{S.tab=v;render()},per:v=>{S.per=v;render()},
+seed:run(async()=>{const b=writeBatch(db);for(let n=1;n<=14;n++)b.set(doc(db,"rooms",""+n),{number:n,type:n<=7?"single":"double",price:n<=7?20000:25000,status:"disponible"});await b.commit();toast("14 chambres créées.")}),
+price:v=>{const r=RM(v);ask(`Tarif de la chambre ${r.number}`,`<label>Prix par nuit (FCFA)</label><input name="p" type="number" min="1000" step="500" value="${r.price}" required>`,async f=>{const p=+f.p;if(!(p>=1000))throw Error("Tarif invalide");const b=writeBatch(db);b.update(doc(db,"rooms",v),{price:p});await b.commit();toast("Tarif enregistré.")})},
+status:run(async(v,s)=>{const b=writeBatch(db);b.update(doc(db,"rooms",v),{status:s});await b.commit();toast("Statut mis à jour.")}),
+hist:v=>{const l=S.res.filter(r=>r.room==+v&&r.status!=="annulee").sort((a,b)=>b.arr.localeCompare(a.arr));const d=$("#dlg");d.innerHTML=`<h3>Historique · chambre ${v}</h3>`+(l.length?l.map(r=>`<p><b>${esc(r.name)}</b><br><span class="sm">${r.arr} au ${r.dep} · ${RS[r.status]}</span></p>`).join(""):"<p>Aucune occupation enregistrée.</p>")+`<button class="btn" id="cx">Fermer</button>`;d.showModal();$("#cx").onclick=()=>d.close()},
+newres:()=>{if(!S.rooms.length)return toast("Créez d’abord les chambres (onglet Chambres).",1);const rs=[...S.rooms].sort((a,b)=>a.number-b.number);
+ask("Nouvelle réservation",`<label>Nom du client</label><input name="name" required><label>Téléphone</label><input name="phone" type="tel" required><label>Chambre</label><select name="room" onchange="this.form.price.value=this.selectedOptions[0].dataset.p">${rs.map(r=>`<option value="${r.number}" data-p="${r.price}">Chambre ${r.number} (${r.type==="double"?"double":"individuelle"})</option>`).join("")}</select><label>Arrivée</label><input name="arr" type="date" min="${today()}" required><label>Départ</label><input name="dep" type="date" min="${today()}" required><label>Prix par nuit (FCFA)</label><input name="price" type="number" min="1000" value="${rs[0].price}" required><label>Acompte (FCFA)</label><input name="deposit" type="number" min="0" value="0"><label>Moyen de paiement</label><select name="method">${opts(METH)}</select><label>Observations</label><textarea name="notes"></textarea>`,saveRes)},
+arr:run(async v=>{const r=R(v),b=writeBatch(db);b.update(doc(db,"reservations",v),{status:"arrivee"});b.update(doc(db,"rooms",""+r.room),{status:"occupee"});await b.commit();toast("Arrivée enregistrée.")}),
+dep:run(async v=>{const r=R(v);if(r.total-paid(r)>0&&!confirm(`Il reste ${F(r.total-paid(r))} à payer. Enregistrer le départ quand même ?`))return;const b=writeBatch(db);b.update(doc(db,"reservations",v),{status:"partie"});b.update(doc(db,"rooms",""+r.room),{status:"nettoyage"});await b.commit();toast("Départ enregistré. Chambre en nettoyage.")}),
+pay:v=>{const r=R(v),bal=r.total-paid(r);ask(`Paiement · ${esc(r.name)}`,`<p class="sm">Reste à payer : ${F(bal)}</p><label>Montant (FCFA)</label><input name="a" type="number" min="1" max="${bal}" value="${bal}" required><label>Moyen de paiement</label><select name="m">${opts(METH)}</select>`,async f=>{const a=+f.a;if(!(a>0&&a<=bal))throw Error("Montant invalide");const b=writeBatch(db);b.update(doc(db,"reservations",v),{payments:arrayUnion({date:today(),amount:a,method:f.m})});await b.commit();toast("Paiement enregistré.")})},
+cancel:run(async v=>{if(!confirm("Annuler cette réservation ?"))return;const r=R(v),b=writeBatch(db);days(r.arr,r.dep).forEach(d=>b.delete(doc(db,"locks",r.room+"_"+d)));b.update(doc(db,"reservations",v),{status:"annulee"});await b.commit();toast("Réservation annulée.")}),
+newsale:()=>ask("Nouvelle vente",`<label>Module</label><select name="type"><option value="restaurant">Restaurant</option><option value="bar">Bar</option></select><label>Produit ou plat</label><input name="label" required><label>Quantité</label><input name="qty" type="number" min="1" value="1" required><label>Prix unitaire (FCFA)</label><input name="unit" type="number" min="0" required><label>Moyen de paiement</label><select name="method">${opts(METH)}</select>`,async f=>{const q=+f.qty,u=+f.unit;if(!f.label.trim()||!(q>=1)||!(u>=0))throw Error("Formulaire invalide");const b=writeBatch(db);b.set(doc(collection(db,"sales")),{type:f.type,label:f.label.trim(),qty:q,unit:u,amount:q*u,method:f.method,date:today(),by:S.user.uid,createdAt:serverTimestamp()});await b.commit();toast("Vente enregistrée.")}),
+newexp:()=>ask("Nouvelle dépense",`<label>Libellé</label><input name="label" required><label>Catégorie</label><select name="cat">${CAT.map(c=>`<option>${c}</option>`).join("")}</select><label>Montant (FCFA)</label><input name="amount" type="number" min="1" required><label>Date</label><input name="date" type="date" value="${today()}" required><label>Moyen de paiement</label><select name="method">${opts(METH)}</select><label>Commentaire (facultatif)</label><input name="comment">`,async f=>{const a=+f.amount;if(!f.label.trim()||!(a>0))throw Error("Formulaire invalide");const b=writeBatch(db);b.set(doc(collection(db,"expenses")),{label:f.label.trim(),cat:f.cat,amount:a,date:f.date,method:f.method,comment:f.comment||"",by:S.user.uid,createdAt:serverTimestamp()});await b.commit();toast("Dépense enregistrée.")}),
+delexp:run(async v=>{if(!confirm("Supprimer cette dépense ?"))return;const b=writeBatch(db);b.delete(doc(db,"expenses",v));await b.commit();toast("Dépense supprimée.")}),
+csv:()=>{const s=start0(),rows=[["Date","Type","Libellé","Montant FCFA","Moyen"],...txs().filter(x=>x.date>=s).map(x=>[x.date,x.k,x.l,x.a,METH[x.m]||""])];const t="\ufeff"+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`transactions-${S.per}-${today()}.csv`;a.click()}};
+async function saveRes(f){const room=+f.room,price=+f.price,dep=+f.deposit||0,ds=days(f.arr,f.dep),n=ds.length;
+if(!f.name.trim()||!/^[+\d\s]{8,}$/.test(f.phone.trim()))throw Error("Nom ou numéro de téléphone invalide.");
+if(n<1)throw Error("La date de départ doit être après la date d’arrivée.");
+const total=n*price;if(!(price>0)||dep<0||dep>total)throw Error("Prix ou acompte invalide (l’acompte ne peut pas dépasser le total).");
+if(S.res.some(r=>r.room===room&&r.status!=="annulee"&&r.arr<f.dep&&f.arr<r.dep))throw Error("Cette chambre est déjà réservée sur ces dates.");
+const rr=doc(collection(db,"reservations")),b=writeBatch(db);
+ds.forEach(d=>b.set(doc(db,"locks",room+"_"+d),{res:rr.id,room}));
+b.set(rr,{name:f.name.trim(),phone:f.phone.trim(),room,arr:f.arr,dep:f.dep,nights:n,price,total,notes:f.notes||"",status:"reservee",payments:dep?[{date:today(),amount:dep,method:f.method}]:[],by:S.user.uid,createdAt:serverTimestamp()});
+if(f.arr===today())b.update(doc(db,"rooms",""+room),{status:"reservee"});
+await b.commit();toast("Réservation enregistrée.")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.tagName==="SELECT")return;A[b.dataset.a]?.(b.dataset.v)});
+document.addEventListener("change",e=>{if(e.target.dataset?.a==="status")A.status(e.target.dataset.v,e.target.value)});
+</script></body></html>
